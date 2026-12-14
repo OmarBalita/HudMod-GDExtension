@@ -3,6 +3,7 @@
 #include <godot_cpp/classes/audio_stream_player.hpp>
 #include <godot_cpp/classes/audio_stream_generator.hpp>
 #include <godot_cpp/classes/audio_stream_generator_playback.hpp>
+#include "audio/AudioContext.h"
 
 namespace godot {
 
@@ -13,7 +14,7 @@ private:
     Ref<AudioStreamGeneratorPlayback> generator_playback;
     
     Array active_effects;
- 
+    
     void _fill_buffer();
 
 protected:
@@ -29,8 +30,13 @@ public:
     PackedByteArray _data;
     int _curr_frame_idx = 0;
 
+    Ref<AudioContext> _context;
+    
     PackedByteArray get_data() const {return _data;}
     void set_data(const PackedByteArray &new_data) {_data = new_data;}
+
+    Ref<AudioContext> get_context() const {return _context;}
+    void set_context(const Ref<AudioContext> &new_context) {_context = new_context;}
     
     CustomAudioStreamPlayer();
     ~CustomAudioStreamPlayer();

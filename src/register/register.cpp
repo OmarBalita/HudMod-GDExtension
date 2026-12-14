@@ -8,6 +8,7 @@
 
 #include "video/VideoDecoder.h"
 #include "audio/AudioDecoder.h"
+#include "audio/AudioContext.h"
 
 #include "video/VideoRenderer.h"
 #include "audio/AudioRenderer.h"
@@ -36,6 +37,7 @@ void initialize(ModuleInitializationLevel p_level) {
     GDREGISTER_CLASS(VideoEditor);
 
     GDREGISTER_CLASS(AudioDecoder);
+    GDREGISTER_CLASS(AudioContext);
     GDREGISTER_CLASS(AudioRenderer);
     GDREGISTER_CLASS(AudioMixer);
     GDREGISTER_CLASS(CustomAudioStreamPlayer);
