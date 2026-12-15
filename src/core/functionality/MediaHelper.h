@@ -7,6 +7,13 @@
 #include <godot_cpp/variant/color.hpp>
 #include <unordered_map>
 
+extern "C" {
+    #include <libavformat/avformat.h>
+    #include <libavcodec/avcodec.h>
+    #include <libswscale/swscale.h>
+    #include <libavutil/avutil.h>
+}
+
 namespace godot {
 
 class MediaHelper : public Resource {
@@ -32,6 +39,8 @@ public:
 
     static void draw_waveform_line_thumbnail(Ref<Image> image, int width, int height, int line_width, int x, double sample);
     static void draw_waveform_line_timeline(Ref<Image> image, int width, int height, int line_width, int x, double sample);
+
+    static Dictionary load_gif(const String &path);
 };
 
 }

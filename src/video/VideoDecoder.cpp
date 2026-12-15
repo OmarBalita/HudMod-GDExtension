@@ -47,6 +47,8 @@ void VideoDecoder::_bind_methods() {
     ClassDB::bind_method(D_METHOD("skip_next_frames", "steps"), &VideoDecoder::skip_next_frames);
     ClassDB::bind_method(D_METHOD("seek_frame", "frame"), &VideoDecoder::seek_frame);
     ClassDB::bind_method(D_METHOD("seek_frame_smart", "frame"), &VideoDecoder::seek_frame_smart);
+
+    ClassDB::bind_method(D_METHOD("get_image_at", "frame"), &VideoDecoder::get_image_at);
     
     ClassDB::bind_method(D_METHOD("update_video_data", "scale_factor"), &VideoDecoder::update_video_data);
     ClassDB::bind_method(D_METHOD("get_video_data"), &VideoDecoder::get_video_data);
@@ -568,6 +570,19 @@ AVFrame* VideoDecoder::get_source_frame(float scale_factor) {
         source_frame = scaled_frame;
     }
     return source_frame;
+}
+
+godot::Ref<godot::Image> VideoDecoder::get_image_at(int p_frame) {
+    if (!codec_context) return godot::Ref<godot::Image>();
+    if (!seek_frame(p_frame)) return godot::Ref<godot::Image>();
+    
+    update_video_data(1.0f);
+    
+    int w = codec_context->width;
+    int h = codec_context->height;
+    if (video_data.size() != (int64_t)w * h * 3) return godot::Ref<godot::Image>();
+    
+    return godot::Image::create_from_data(w, h, false, godot::Image::FORMAT_RGB8, video_data);
 }
 
 godot::PackedByteArray VideoDecoder::get_channel_y() const {return channel_y;}

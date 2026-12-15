@@ -16,6 +16,8 @@ void MediaHelper::_bind_methods() {
     ClassDB::bind_static_method("MediaHelper", D_METHOD("free_audio_data", "data_id"), &MediaHelper::free_audio_data);
 
     ClassDB::bind_static_method("MediaHelper", D_METHOD("generate_waveform_image", "data_id", "second_from", "second_to", "image_format", "width", "height", "space_width", "line_width", "draw_method_idx", "bg_color"), &MediaHelper::generate_waveform_image, DEFVAL(0), DEFVAL(Color()));
+
+    ClassDB::bind_static_method("MediaHelper", D_METHOD("load_gif", "path"), &MediaHelper::load_gif);
 }
 
 Ref<Gradient> MediaHelper::get_waveform_gradient() {
@@ -131,4 +133,55 @@ void MediaHelper::draw_waveform_line_timeline(Ref<Image> image, int width, int h
 
     Color color = Color(Color(0, 0, 0), 0.6f);
     image->fill_rect(Rect2i(pos, size), color);
+}
+
+Dictionary MediaHelper::load_gif(const String &path) {
+    Dictionary result;
+    AVFormatContext *fmt = nullptr;
+    if (avformat_open_input(&fmt, path.utf8().get_data(), nullptr, nullptr) < 0) return result;
+    avformat_find_stream_info(fmt, nullptr);
+
+    int si = av_find_best_stream(fmt, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+    if (si < 0) { avformat_close_input(&fmt); return result; }
+    AVStream *st = fmt->streams[si];
+
+    const AVCodec *codec = avcodec_find_decoder(st->codecpar->codec_id);
+    AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    avcodec_parameters_to_context(ctx, st->codecpar);
+    avcodec_open2(ctx, codec, nullptr);
+
+    AVPacket *pkt = av_packet_alloc();
+    AVFrame *frame = av_frame_alloc();
+    SwsContext *sws = nullptr;
+    int width = ctx->width, hight = ctx->height;
+
+    Array frames;
+    PackedFloat64Array delays;
+
+    auto receive = [&]() {
+        while (avcodec_receive_frame(ctx, frame) == 0) {
+            sws = sws_getCachedContext(sws, width, hight, (AVPixelFormat)frame->format,
+                width, hight, AV_PIX_FMT_RGBA, SWS_POINT, nullptr, nullptr, nullptr);
+            PackedByteArray data; data.resize(width * hight * 4);
+            uint8_t *dst[1] = { data.ptrw() }; int dst_ls[1] = { width * 4 };
+            sws_scale(sws, frame->data, frame->linesize, 0, hight, dst, dst_ls);
+            frames.append(Image::create_from_data(width, hight, false, Image::FORMAT_RGBA8, data));
+
+            double d = frame->duration * av_q2d(st->time_base);
+            delays.append(d > 0.011 ? d : 0.1);
+        }
+    };
+
+    while (av_read_frame(fmt, pkt) >= 0) {
+        if (pkt->stream_index == si && avcodec_send_packet(ctx, pkt) == 0) receive();
+        av_packet_unref(pkt);
+    }
+    avcodec_send_packet(ctx, nullptr); receive();
+
+    sws_freeContext(sws); av_frame_free(&frame); av_packet_free(&pkt);
+    avcodec_free_context(&ctx); avformat_close_input(&fmt);
+
+    result["frames"] = frames;
+    result["delays"] = delays;
+    return result;
 }

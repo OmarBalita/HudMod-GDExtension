@@ -83,6 +83,8 @@ public:
     bool skip_next_frames(int steps);
     bool seek_frame(int p_frame);
     bool seek_frame_smart(int p_frame);
+    
+    godot::Ref<godot::Image> get_image_at(int frame);
 
     void update_video_data(float scale_factor = 1.0f);
     godot::PackedByteArray get_video_data() const;
